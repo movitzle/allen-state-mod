@@ -10,18 +10,24 @@ from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 from scipy.integrate import simpson
 
-data_root = "/home/user/DATA/movitz/allen_ecephys_cache"
+data_root_default = "/home/user/DATA/movitz/allen_ecephys_cache"
 
-def get_sessions():
+def get_sessions(data_root=None):
+    if data_root is None:
+        data_root = data_root_default
     sessions = pd.read_csv(f"{data_root}/sessions.csv", index_col=0)
     return sessions
 
 
-def get_session_ids():
+def get_session_ids(data_root=None):
+    if data_root is None:
+        data_root = data_root_default
     return np.asarray([(f.split('_'))[1] for f in os.listdir(data_root) if 'session' in f and not 'sessions.csv' in f]).astype(np.int64)
 
 
-def get_available_probes(session_id):
+def get_available_probes(session_id,data_root=None):
+    if data_root is None:
+        data_root = data_root_default
     session_dir = Path(data_root) / f"session_{session_id}"
 
     lfp_files = [
@@ -31,8 +37,9 @@ def get_available_probes(session_id):
     return lfp_files
 
 
-def import_session(session_id):
-
+def import_session(session_id,data_root=None):
+    if data_root is None:
+        data_root = data_root_default
     session_dir = Path(data_root) / f"session_{session_id}"
 
     lfp_files = {
@@ -161,7 +168,6 @@ def bin_data(values,time,Fs,duration,t0):
 
     win = 1/Fs
     T_n = int(duration * Fs)
-    print(T_n)
     binned_values = np.zeros((T_n,values.shape[1]))
     for tidx in range(T_n):
         if tidx % 1000 == 0:
@@ -185,7 +191,6 @@ def bin_data(values,time,Fs,duration,t0):
 def average_power(instant_power,time,Fs,win,duration,t0):
 
     T_n = int(duration * 1 / win)
-    print(T_n)
     power = np.zeros((T_n,instant_power.shape[1],instant_power.shape[2]))
     for tidx in range(T_n):
         if tidx % 1000 == 0:
