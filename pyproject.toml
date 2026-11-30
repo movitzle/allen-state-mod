@@ -1,0 +1,22 @@
+[project]
+name = "allen-ephys"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "allensdk>=2.16.2",
+    "einops>=0.8.2",
+    "hdmf>=3.14.5,<4",
+    "hmmlearn>=0.3.3",
+    "ipykernel>=7.3.0",
+    "scikit-learn>=1.7.2",
+    "seaborn>=0.13.2",
+]
+
+[project.scripts]
+allen-ephys = "allen_ephys:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
