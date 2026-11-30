@@ -8,11 +8,29 @@ from hmmlearn import hmm
 from scipy import signal
 import matplotlib.pyplot as plt
 # %%
-sessions = get_sessions()
-session_ids = get_session_ids()
+
+data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
+
+sessions = get_sessions(data_root=data_path)
+session_ids = get_session_ids(data_root=data_path)
 
 sid = session_ids[0]
-session = import_session(sid)
+session = import_session(sid,data_root=data_path)
+
+# %%
+sessions[sessions.index==sid].head()
+
+# %%
+
+
+[np.char.split(str,'-') for str in np.unique(sessions.genotype.values)]
+
+
+"Pvalb" in np.unique(sessions.genotype.values)[0]
+
+"Sst" in np.unique(sessions.genotype.values)[0]
+
+np.unique(sessions.genotype.values)
 
 # %%
 probe_lst = {probe_id : 

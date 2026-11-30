@@ -16,11 +16,11 @@ def band_envelopes(x, out_fs=100):
         out.append(resample_poly(env, int(out_fs), int(FS)))  # anti-aliased downsample (my choice)
     return np.stack(out)
 
-#data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
+data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
 
 log_data = False
-sessions = get_sessions()
-session_ids = get_session_ids()
+sessions = get_sessions(data_root=data_path)
+session_ids = get_session_ids(data_root=data_path)
 
 FS = 1250.0 # Sampling frequency of LFP
 FS_OUT = 100 # Targeted subsampled frequency
@@ -31,12 +31,12 @@ SOS = {k: butter(11, v, btype="bandpass", fs=FS, output="sos",analog=False) for 
 
 for sidx, sid in enumerate(session_ids):
     print(f"Running session id {sid}, session {sidx+1} of {len(session_ids)}")
-    session = import_session(sid)
+    session = import_session(sid,data_root=data_path)
 
     # Get dict. of available brain areas and their probes for this session
     probe_lst = {probe_id : 
         list(session.channels[session.channels.probe_id == probe_id].structure_acronym.unique())
-        for probe_id in get_available_probes(sid)}
+        for probe_id in get_available_probes(sid,data_root=data_path)}
 
     # Get VISp probe if multiple available
     probe_id = None
@@ -47,6 +47,8 @@ for sidx, sid in enumerate(session_ids):
     if probe_id is None:
         continue
 
+    lfp_sampling_rate = session.probes.lfp_sampling_rate[probe_id] # keeping track of sampling rate
+    FS = lfp_sampling_rate
     # get LFP
     lfp = get_lfp(session,probe_id)
 
@@ -91,15 +93,25 @@ for sidx, sid in enumerate(session_ids):
 
     nch = lfp_visp.shape[1]
     z_score_state_power_band = np.zeros((n_states,len(BANDS),nch))
-
+    state_power_band = np.zeros((n_states,len(BANDS),nch))
     for band in range(len(BANDS)):
         for state in range(n_states):
             state_power_band = z_score_power[Z == state,band,:]
             z_score_state_power_band[state,band,:] = state_power_band.mean(axis=0)
 
-    low_state = np.argmax(hmm_model.means_[:,:nch].mean(axis=1))
-    high_state = np.argmax(hmm_model.means_[:,2*nch:].mean(axis=1))
-    intermediate_state = np.setdiff1d(np.arange(3),np.asarray([low_state,high_state]))[0]
+            state_power_band[state,band,:] = feats_rearr[Z == state,band,:].mean(axis=0)
+
+    theta_to_gamma_ratio = (state_power_band[:,0,:]/state_power_band[:,-1,:]).mean(axis=1)
+    states = np.argsort(theta_to_gamma_ratio)
+
+
+    #low_state = np.argmax(hmm_model.means_[:,:nch].mean(axis=1))
+    #high_state = np.argmax(hmm_model.means_[:,2*nch:].mean(axis=1))
+    #intermediate_state = np.setdiff1d(np.arange(3),np.asarray([low_state,high_state]))[0]
+    low_state = states[-1] # highest theta to gamma ratio
+    high_state = states[0] # lowest theta to gamma ratio
+    intermediate_state = states[1]
+
     stateidx = np.asarray([low_state,intermediate_state,high_state])
 
     state_dict = {'low_state': low_state, 'intermediate_state': intermediate_state, 'high_state': high_state}
@@ -123,8 +135,9 @@ for sidx, sid in enumerate(session_ids):
         grp.create_dataset("inferred_states", data=Z)
         grp.create_dataset("state_time",data=t_feats)
         grp.create_dataset("z_scored_power_per_band", data=z_score_state_power_band)
+        grp.create_dataset("state_power_per_band", data=state_power_band)
+
         grp.attrs.update(state_dict)
         grp.attrs.update(BANDS)
         grp.attrs["FS_OUT"] = FS_OUT
         grp.attrs["FS_LFP"] = FS
-
