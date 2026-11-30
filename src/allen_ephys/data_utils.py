@@ -10,7 +10,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 from scipy.integrate import simpson
 
-data_root = "/Users/movitz/DATA2/allen_ecephys_cache"
+data_root = "/home/user/DATA/movitz/allen_ecephys_cache"
 
 def get_sessions():
     sessions = pd.read_csv(f"{data_root}/sessions.csv", index_col=0)

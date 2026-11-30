@@ -4,7 +4,7 @@ import pandas as pd
 from allensdk.brain_observatory.ecephys.ecephys_project_cache import EcephysProjectCache
 
 
-data_root = "/Users/movitz/DATA2/allen_ecephys_cache"
+data_root = "/home/user/DATA/movitz/allen_ecephys_cache"
 os.makedirs(data_root,exist_ok=True)
 manifest_path = os.path.join(data_root, "manifest.json")
 
@@ -30,7 +30,10 @@ probes = cache.get_probes()
 print(probes)
 
 # Filter probes hitting VISp or Thalamus
-matching_probes = probes[(probes.ecephys_structure_acronyms.str.contains("VISp", regex=False) | probes.ecephys_structure_acronyms.str.contains("LGd", regex=False))
+#matching_probes = probes[(probes.ecephys_structure_acronyms.str.contains("VISp", regex=False) | probes.ecephys_structure_acronyms.str.contains("LGd", regex=False))
+#                         & (probes.has_lfp_data)]
+matching_probes = probes[(probes.ecephys_structure_acronyms.str.contains("VISp", regex=False))& (probes.has_lfp_data)]
+matching_probes_LGd = probes[(probes.ecephys_structure_acronyms.str.contains("LGd", regex=False))
                          & (probes.has_lfp_data)]
 
 
@@ -50,6 +53,7 @@ print(f"Found {len(valid_session_ids)} sessions with V1/Thalamus probes.")
 # 5. Sync main NWB + ONLY matching probe LFP files per session
 for session_id in valid_session_ids:
     session_probes = matching_probes[matching_probes["ecephys_session_id"] == session_id].index.tolist()
+    session_probes.extend(matching_probes_LGd[matching_probes_LGd["ecephys_session_id"] == session_id].index.tolist())
     
     s3_session_dir = f"{s3_base}/session_{session_id}/"
     local_session_dir = os.path.join(cache_dir, f"session_{session_id}")
