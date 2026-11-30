@@ -16,11 +16,11 @@ def band_envelopes(x, out_fs=100):
         out.append(resample_poly(env, int(out_fs), int(FS)))  # anti-aliased downsample (my choice)
     return np.stack(out)
 
-data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
+#data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
 
 log_data = False
-sessions = get_sessions(data_root=data_path)
-session_ids = get_session_ids(data_root=data_path)
+sessions = get_sessions()
+session_ids = get_session_ids()
 
 FS = 1250.0 # Sampling frequency of LFP
 FS_OUT = 100 # Targeted subsampled frequency
@@ -31,12 +31,12 @@ SOS = {k: butter(11, v, btype="bandpass", fs=FS, output="sos",analog=False) for 
 
 for sidx, sid in enumerate(session_ids):
     print(f"Running session id {sid}, session {sidx+1} of {len(session_ids)}")
-    session = import_session(sid,data_root=data_path)
+    session = import_session(sid)
 
     # Get dict. of available brain areas and their probes for this session
     probe_lst = {probe_id : 
         list(session.channels[session.channels.probe_id == probe_id].structure_acronym.unique())
-        for probe_id in get_available_probes(sid,data_root=data_path)}
+        for probe_id in get_available_probes(sid)}
 
     # Get VISp probe if multiple available
     probe_id = None

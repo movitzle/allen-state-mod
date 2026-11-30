@@ -33,9 +33,9 @@ def optotagging_spike_counts(bin_edges, trials, units):
         dims=['trial_id', 'time_relative_to_stimulus_onset', 'unit_id']
     )
 
-data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
+#data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
 
-sessions = get_sessions(data_root=data_path)
+sessions = get_sessions()
 #session_ids = get_session_ids(data_root=data_path)
 
 with h5py.File("./processed_data/hmm_data.h5", "r") as f:
@@ -63,7 +63,7 @@ for sidx, sid in enumerate(session_ids):
     sex = sessions[sessions.index==sid].sex.values[0]
 
     # import session
-    session = import_session(sid,data_root=data_path)
+    session = import_session(sid)
 
     session.optogenetic_stimulation_epochs.drop_duplicates(columns).sort_values(by=columns).drop(columns=['start_time','stop_time'])
 
