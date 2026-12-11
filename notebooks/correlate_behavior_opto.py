@@ -3,11 +3,10 @@ import pandas as pd
 import numpy as np
 import xarray as xr
 from allen_ephys.data_utils import get_session_ids, get_sessions, import_session, get_running_speed, get_spontaneous_time_stamps
-from hmmlearn import hmm
 import matplotlib.pyplot as plt 
-from einops import rearrange
-import h5py
-import os
+import pandas as pd
+import seaborn as sns
+# %%
 
 def optotagging_spike_counts(bin_edges, trials, units):
     
@@ -81,78 +80,151 @@ def get_spontaneous_spiketimes(session,cre_pos_units):
 
     return spk_times
 # %%
-
-log_data = False
-sessions = get_sessions()
-session_ids = get_session_ids()
-
-sid = session_ids[7]
-session = import_session(sid)
+data_path = "/Users/movitz/DATA2/allen_ecephys_cache"
+sessions = get_sessions(data_root=data_path)
+session_ids = get_session_ids(data_root=data_path)
 
 # %%
 
-rv = get_running_speed(session)
-# %%
-cre_pos_units = get_cre_positive_units(session)
-# %%
-spk_times = get_spontaneous_spiketimes(session,cre_pos_units)
-# %%
-tstart,tstop = get_spontaneous_time_stamps(session)
-# %%
-tmask = (rv['times'] >= tstart) & (rv['times'] < tstop)
-rv['values'][tmask]
-# %%
-tmask.shape
-# %%
-spk_times
-# %%
-spk_times.index
+running_threshold = 2
 
 # %%
-session.get_pupil_data()
+agg_data = {'Pvalb': {'stationary': np.asarray([]), 'running': np.asarray([])}}
+agg_data['Sst'] = {'stationary': np.asarray([]), 'running': np.asarray([])}
+agg_data['Vip'] = {'stationary': np.asarray([]), 'running': np.asarray([])}
+
+for sid in session_ids:
+    session = import_session(sid,data_root=data_path)
+
+    genotype = sessions[sessions.index==sid].genotype.values[0]
+    # Get some meta data
+    if "Pvalb" in genotype:
+        Cre_type = "Pvalb"
+    elif "Sst" in genotype:
+        Cre_type = "Sst"
+    elif "Vip" in genotype:
+        Cre_type = "Vip"
+    else:
+        Cre_type = "wt"
+
+    if Cre_type == "wt":
+        continue
+
+    rv = get_running_speed(session)
+
+    tstart,tstop = get_spontaneous_time_stamps(session)
+    tmask = (rv['start_time'] >= tstart) & (rv['mid_time'] < tstop)
+
+    rv = rv[tmask]
+    
+    bins = np.asarray([0,running_threshold])
+    binned_running = np.digitize(rv.velocity,bins=bins) - 1
+
+    cre_pos_units = get_cre_positive_units(session)
+    visp_cre_pos_units = session.units[(np.isin(session.units.index.values,cre_pos_units)) & (session.units.structure_acronym == "VISp")].index.values
+    print(f"Number of detected Cre units: {len(cre_pos_units)}")
+
+    #spk_times = get_spontaneous_spiketimes(session,cre_pos_units)
+    time_bins = np.concatenate([rv['start_time'] - tstart, np.asarray([tstop - tstart])])
+
+    ### Get firing rates during spontaneous activity trials across inferred network states
+    presentation_table = session.stimulus_presentations[session.stimulus_presentations.stimulus_name == 'spontaneous']
+    spontaneous_presentation_id = presentation_table[presentation_table.duration == np.max(presentation_table.duration)]
+
+    # Compute spike counts per presentation, time bin, and unit
+    histograms = session.presentationwise_spike_counts(
+        stimulus_presentation_ids=spontaneous_presentation_id.index.values,
+        bin_edges=time_bins,
+        unit_ids=visp_cre_pos_units
+    )
+
+    # Convert counts to firing rate (Hz) by dividing by bin duration
+    bin_durations = np.diff(time_bins)
+    firing_rates = histograms.squeeze() / bin_durations.reshape(-1,1)
+
+    stationary_firing = firing_rates[binned_running==0,:].mean(axis=0)
+    running_firing = firing_rates[binned_running==1,:].mean(axis=0)
+
+    agg_data[Cre_type]['stationary'] = np.concatenate([agg_data[Cre_type]['stationary'],stationary_firing])
+    agg_data[Cre_type]['running'] = np.concatenate([agg_data[Cre_type]['running'],running_firing])
+
 
 # %%
-df_running = session.running_speed.copy(deep=True)
+from scipy.stats import ks_2samp
+
+for cre_type in agg_data.keys():
+    res = ks_2samp(agg_data[cre_type]['running'],agg_data[cre_type]['stationary'],alternative='two-sided')
+    plt.figure()
+    plt.violinplot([agg_data[cre_type]['stationary'],agg_data[cre_type]['running']],positions=[0,1],showmeans=True,showextrema=True)
+    plt.xticks([0,1],labels=['stationary','running'])
+    plt.title(f"{cre_type}, p-value = {res.pvalue:.3f}")
+    print(cre_type, res)
 
 # %%
+for cre_type in agg_data.keys():
+    plt.figure()
+    maxval = np.max(np.concatenate([agg_data[cre_type]['stationary'],agg_data[cre_type]['running']]))
+    plt.plot([0,maxval],[0,maxval],color='k')
 
-df_running = df_running[(df_running.start_time >= tstart) & (df_running.start_time < tstop)]
+    plt.scatter(agg_data[cre_type]['stationary'],agg_data[cre_type]['running'])
+    plt.title(cre_type)
+# %%
+
+
+
+agg_data_all = {'stationary': np.asarray([]),'running': np.asarray([])}
+for sidx, sid in enumerate(session_ids):
+    print(f"Session {sidx+1} of {len(session_ids)}")
+    session = import_session(sid,data_root=data_path)
+
+    rv = get_running_speed(session)
+
+    tstart,tstop = get_spontaneous_time_stamps(session)
+    tmask = (rv['start_time'] >= tstart) & (rv['mid_time'] < tstop)
+
+    rv = rv[tmask]
+    
+    bins = np.asarray([0,running_threshold])
+    binned_running = np.digitize(rv.velocity,bins=bins) - 1
+
+    #spk_times = get_spontaneous_spiketimes(session,cre_pos_units)
+    time_bins = np.concatenate([rv['start_time'] - tstart, np.asarray([tstop - tstart])])
+
+    ### Get firing rates during spontaneous activity trials across inferred network states
+    presentation_table = session.stimulus_presentations[session.stimulus_presentations.stimulus_name == 'spontaneous']
+    spontaneous_presentation_id = presentation_table[presentation_table.duration == np.max(presentation_table.duration)]
+
+    # Compute spike counts per presentation, time bin, and unit
+    histograms = session.presentationwise_spike_counts(
+        stimulus_presentation_ids=spontaneous_presentation_id.index.values,
+        bin_edges=time_bins,
+        unit_ids=session.units[session.units.structure_acronym == "VISp"].index.values
+    )
+
+    # Convert counts to firing rate (Hz) by dividing by bin duration
+    bin_durations = np.diff(time_bins)
+    firing_rates = histograms.squeeze() / bin_durations.reshape(-1,1)
+
+    stationary_firing = firing_rates[binned_running==0,:].mean(axis=0)
+    running_firing = firing_rates[binned_running==1,:].mean(axis=0)
+
+    agg_data_all['stationary'] = np.concatenate([agg_data_all['stationary'],stationary_firing])
+    agg_data_all['running'] = np.concatenate([agg_data_all['running'],running_firing])
+# %%
+# %%
+res = ks_2samp(agg_data_all['running'],agg_data_all['stationary'],alternative='two-sided')
+plt.figure()
+plt.violinplot([agg_data_all['stationary'],agg_data_all['running']],positions=[0,1],showmeans=True,showextrema=True)
+plt.xticks([0,1],labels=['stationary','running'])
+plt.title(f"All units, p-value = {res.pvalue:.3f}")
+print(res)
+# %%
+agg_data_all['stationary'].mean(),agg_data_all['running'].mean()
+# %%
+maxval = np.max(np.concatenate([agg_data_all['stationary'],agg_data_all['running']]))
+plt.plot([0,maxval],[0,maxval],color='k')
+
+plt.scatter(agg_data_all['stationary'],agg_data_all['running'])
+plt.title('All VISp units')
 
 # %%
-pre = df_running['start_time'].to_numpy()[None, :]       # Shape: (1, M)
-post = df_running['end_time'].to_numpy()[None, :]     # Shape: (1, M)
-
-spkt = spk_times.index.to_numpy()[:, None]      # Shape: (N, 1)
-# %%
-# Sort df1 timings once
-sorted_t = np.sort(spk_times.index.to_numpy())
-
-# %%
-# Find start and end indices for each interval (inclusive: [pre, post])
-left_idx = np.searchsorted(sorted_t, pre, side='left')
-right_idx = np.searchsorted(sorted_t, post, side='right')
-
-
-# %%
-plt.plot(rv['times'][tmask],rv['values'][tmask])
-
-
-# %%
-time_bins = np.concatenate([rv['start_times'][tmask] - tstart, rv['end_times'][tmask][-1] - tstart])
-
-### Get firing rates during spontaneous activity trials across inferred network states
-presentation_table = session.stimulus_presentations[session.stimulus_presentations.stimulus_name == 'spontaneous']
-spontaneous_presentation_id = presentation_table[presentation_table.duration == np.max(presentation_table.duration)]
-
-# Compute spike counts per presentation, time bin, and unit
-histograms = session.presentationwise_spike_counts(
-    stimulus_presentation_ids=spontaneous_presentation_id.index.values,
-    bin_edges=time_bins,
-    unit_ids=cre_pos_units
-)
-# %%
-histograms.values.squeeze().sum(axis=1)
-histograms.time_relative_to_stimulus_onset
-
-# %%
-plt.scatter(rv['values'][tmask][:-1],histograms.values.squeeze().sum(axis=1))
