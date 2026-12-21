@@ -7,6 +7,7 @@ requires-python = ">=3.10,<3.11"
 dependencies = [
     "allensdk>=2.16.2",
     "einops>=0.8.2",
+    "elephant>=1.1.1",
     "hdmf>=3.14.5,<4",
     "hmmlearn>=0.3.3",
     "ipykernel>=7.3.0",

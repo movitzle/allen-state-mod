@@ -15,10 +15,16 @@ def get_available_sessions(data_root=None):
     return sessions
 
 
-def get_session_ids(data_root=None):
+def get_session_ids(data_root=None,exclude_sessions_wo_LFP=True):
     if data_root is None:
         data_root = data_root_default
-    return np.asarray([(f.split('_'))[1] for f in os.listdir(data_root) if 'session' in f and not 'sessions.csv' in f]).astype(np.int64)
+    session_ids = np.asarray([(f.split('_'))[1] for f in os.listdir(data_root) if 'session' in f and not 'sessions.csv' in f]).astype(np.int64)
+
+    if exclude_sessions_wo_LFP:
+        exclude_session_ids = [840012044] # exclude the session, it has missing LFP data
+        for exclude_session_id in exclude_session_ids:
+            session_ids = session_ids[session_ids != exclude_session_id]
+    return session_ids
 
 
 def import_session(session_id,data_root=None,include_lfp=True):

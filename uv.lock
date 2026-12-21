@@ -69,6 +69,7 @@ source = { editable = "." }
 dependencies = [
     { name = "allensdk" },
     { name = "einops" },
+    { name = "elephant" },
     { name = "hdmf" },
     { name = "hmmlearn" },
     { name = "ipykernel" },
@@ -81,6 +82,7 @@ dependencies = [
 requires-dist = [
     { name = "allensdk", specifier = ">=2.16.2" },
     { name = "einops", specifier = ">=0.8.2" },
+    { name = "elephant", specifier = ">=1.1.1" },
     { name = "hdmf", specifier = ">=3.14.5,<4" },
     { name = "hmmlearn", specifier = ">=0.3.3" },
     { name = "ipykernel", specifier = ">=7.3.0" },
@@ -409,6 +411,25 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/2c/77/850bef8d72ffb9219f0b1aac23fbc1bf7d038ee6ea666f331fa273031aa2/einops-0.8.2.tar.gz", hash = "sha256:609da665570e5e265e27283aab09e7f279ade90c4f01bcfca111f3d3e13f2827", size = 56261, upload-time = "2026-01-26T04:13:17.638Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2a/09/f8d8f8f31e4483c10a906437b4ce31bdf3d6d417b73fe33f1a8b59e34228/einops-0.8.2-py3-none-any.whl", hash = "sha256:54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193", size = 65638, upload-time = "2026-01-26T04:13:18.546Z" },
+]
+
+[[package]]
+name = "elephant"
+version = "1.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "neo" },
+    { name = "numpy" },
+    { name = "quantities" },
+    { name = "scipy" },
+    { name = "six" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/83/2e/479328a34751bb6cd626beadca334f267763fe940706a0236979efd7301c/elephant-1.1.1.tar.gz", hash = "sha256:c08b89358b52e826bd081ee5a530728fe487c45f5d0539ec97ebdaed9c106e89", size = 2736091, upload-time = "2024-10-28T15:33:25.104Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e0/dc/741d6952ffa9bcd64df8c3764cfbe80a8d0129171963de33e27193d3f343/elephant-1.1.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:5a9cb55ae9c1cf7a37803b2945c69288ea6d521559d319bb861bbd30e7b94550", size = 1323244, upload-time = "2024-10-28T15:32:32.532Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/ee/3210c25e0c96ae45187ae909095ffad0de15f28c68bea552cc63165aa611/elephant-1.1.1-cp310-cp310-musllinux_1_1_x86_64.whl", hash = "sha256:580ad0b68a79aa978ee6d8fd6440cb49b1839a0efd5b93e0153a06b4a734fe21", size = 1873511, upload-time = "2024-10-28T15:32:40.225Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/15/8366fb8980ba2a65d932a6c4f55caa9ac5b4ad8fee6dd75f008f84f7e808/elephant-1.1.1-cp310-cp310-win_amd64.whl", hash = "sha256:eb29a75797bc492fdd59375142af6a98b93eebf7b049e9c79169b933f02cd9cc", size = 594689, upload-time = "2024-10-28T15:32:43.131Z" },
 ]
 
 [[package]]
@@ -995,6 +1016,20 @@ wheels = [
 ]
 
 [[package]]
+name = "neo"
+version = "0.14.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "packaging" },
+    { name = "quantities" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3b/91/c3630d766b3b959f8e604d8d41580c78973ece5f1e070b13bd9755dba60b/neo-0.14.0.tar.gz", hash = "sha256:ca9e156fb46318ad83cb9f2a3458769ab4c01d721bcd2d7377a28386ac6a1e36", size = 5051212, upload-time = "2025-01-20T14:03:32.532Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/da/4c/e11792c252e72867b6b44ae7faf053a86407ab1c3d9ce90bf52877126dc8/neo-0.14.0-py3-none-any.whl", hash = "sha256:3a8dffce86b0ee57dc097b80c1fbe0f77191d36d8a2a676c70a67f276a896f3d", size = 665161, upload-time = "2025-01-20T14:03:29.611Z" },
+]
+
+[[package]]
 name = "nest-asyncio"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1391,6 +1426,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/28/67/3dfc890aec0add31edab20b5fb9a4cb1f0802c94fba8bff00b57d9400eb1/pyzmq-27.3.0-pp310-pypy310_pp73-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:c2f68255885be811e645610a1987523b1c028fed37dd263a51420754fd93764d", size = 761485, upload-time = "2026-11-04T00:30:52.659Z" },
     { url = "https://files.pythonhosted.org/packages/02/80/152cd3d82138a00225bddfb3aa1c88caad9e11fe0480f930fe180ac5a94e/pyzmq-27.3.0-pp310-pypy310_pp73-manylinux_2_28_i686.whl", hash = "sha256:c9c15ad612777466cf6820278d23fe6635fe3d2488e3dd9f875fdb70ac05eb1c", size = 821378, upload-time = "2026-11-04T00:30:54.255Z" },
     { url = "https://files.pythonhosted.org/packages/0f/05/0ebf790b34873a6bd0e817f8c71920c7dc6dc19a03930f3273cf11abe756/pyzmq-27.3.0-pp310-pypy310_pp73-win_amd64.whl", hash = "sha256:e73ce33dac7806e3b8b423008fd4cfe0c793f98746af873b2ee6b42cf442cfc3", size = 564183, upload-time = "2026-11-04T00:30:55.898Z" },
+]
+
+[[package]]
+name = "quantities"
+version = "0.16.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/40/b4/a14dbeebf8ab08600152f157344fd88db961a3afdfd0eddc25958c5182a1/quantities-0.16.2.tar.gz", hash = "sha256:1f7c24f10d9ff57ddf751a358ea2fdfa9914516722f06a788ef4a2924c77d21c", size = 101862, upload-time = "2025-04-11T14:16:12.154Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/17/0c/b4ee3f929bbe564101f110080dcdd33d1181a6f8a041cc9e21d992509b52/quantities-0.16.2-py3-none-any.whl", hash = "sha256:bd5b1ed422770b7cd8952ccfccaf67a89024ae0ecb31b1eacbc7ff966899ab34", size = 103021, upload-time = "2025-04-11T14:16:10.524Z" },
 ]
 
 [[package]]

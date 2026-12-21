@@ -5,3 +5,5 @@ from .session_utils import *
 from .lfp_utils import *
 from .session_utils import *
 from .signal_processing_utils import *
+from .session_data import *
+from .nsi import *

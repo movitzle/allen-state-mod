@@ -19,8 +19,15 @@ def filter_bands(signal,fs,BANDS,order=4):
 
     return filtered_signal
 
+def hilbert_transform(signal,include_phase=True):
+    hilbert_x = hilbert(signal - signal.mean())
+    env = np.abs(hilbert_x)
+    if include_phase:
+        phase = np.unwrap(np.angle(hilbert_x))
+        return env, phase
+    return env
 
-def wavelet_transform(signal, fs, band=(2, 8), n_freqs=30, bandwidth=1.5, center=1.0):
+def wavelet_transform(signal, fs, band=(2, 8), n_freqs=5, bandwidth=1.5, center=1.0, amplitude_normalization=True):
     """Complex Morlet CWT over `band`. Returns freqs, complex coefficients (n_freqs x n_t)."""
     
     wavelet = f'cmor{bandwidth}-{center}'          # cmor<B>-<C>
@@ -28,28 +35,36 @@ def wavelet_transform(signal, fs, band=(2, 8), n_freqs=30, bandwidth=1.5, center
     # pywt wants scales: use scale = fc * fs / f to get the desired frequency f
     fc = pywt.central_frequency(wavelet)
     scales = fc * fs / freqs
-    freqs = pywt.scale2frequency(wavelet,scales) * fs   # Check so we have correct frequencies
-    coefs, _ = pywt.cwt(signal - signal.mean(), scales, wavelet, sampling_period=1 / fs)
+    # Return freqs to check so we have correct frequencies
+    coefs, freqs = pywt.cwt(signal - signal.mean(), scales, wavelet, sampling_period=1 / fs, method='fft')
+
+    if amplitude_normalization:
+        # Normalize amplitude to recover true amplitude of a sinusoid
+        coefs *= 2 / np.sqrt(scales)[:, None]
     return freqs, coefs
 
-def compute_wavelet_transform(signal, fs, band, n_freqs=13, bandwidth=1.5, center=1.0,zscore_signal=True):
+def compute_wavelet_transform(signal, fs, band, n_freqs=5, bandwidth=1.5, center=1.0, zscore_signal=True, select_max_freq=True,amplitude_normalization=True):
     if zscore_signal:
         signal_std = np.std(signal)
         signal = (signal - signal.mean())/signal_std
 
-    freqs, W = wavelet_transform(signal, fs, band, n_freqs, bandwidth, center)
+    freqs, W = wavelet_transform(signal, fs, band, n_freqs, bandwidth, center, amplitude_normalization=amplitude_normalization)
 
     amp = np.abs(W)                                 # (n_freqs, n_t)
 
-    # collapse to one time series: amplitude at the best frequency per time point
-    env = amp.max(axis=0)
     if zscore_signal:
-        env *=signal_std # recover true units
-    k = amp.argmax(axis=0)                          # index of dominant frequency
-    inst_f = freqs[k]                               # dominant frequency over time
-    phase = np.unwrap(np.angle(W[k, np.arange(W.shape[1])]))
+        amp *= signal_std                           # recover true units
+        
+    if select_max_freq:
+        # collapse to one time series: amplitude at the best frequency per time point
+        env = amp.max(axis=0)
+        k = amp.argmax(axis=0)                          # index of dominant frequency
+        inst_f = freqs[k]                               # dominant frequency over time
+        phase = np.unwrap(np.angle(W[k, np.arange(W.shape[1])]))
 
-    return freqs, env, inst_f, phase
+        return freqs, env, inst_f, phase
+
+    return freqs, amp
 
 def detect_oscillation_episodes_wavelet(signal, fs, thr, band=(2, 8), min_cycles=3,
                                 n_freqs=5, bandwidth=1.5, center=1.0,zscore_signal=True):
@@ -74,16 +89,13 @@ def detect_oscillation_episodes_wavelet(signal, fs, thr, band=(2, 8), min_cycles
                                 n_cycles=n_cycles))
             
     return episodes, {"freqs": freqs, "env": env, "inst_f": inst_f, 
-            "phase": phase}
+            "phase": phase, "thr": thr, "band": band, "min_cycles": min_cycles}
 
 def detect_oscillation_episodes_hilbert(signal, fs, thr, band=(2, 8), min_cycles=3):
     
     filtered_signal = filter_bands(signal-signal.mean(),fs,band,order=4)
-
-    hilbert_x = hilbert(filtered_signal)
-    env = np.abs(hilbert_x)
-    phase = np.unwrap(np.angle(hilbert_x))
-
+    env, phase = hilbert_transform(filtered_signal)
+    
     above = env > thr
 
     # contiguous segments above threshold
